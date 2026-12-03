@@ -12,32 +12,38 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout
+      - name: Checkout Project
         uses: actions/checkout@v4
 
-      - name: Setup Java
+      - name: Setup Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-
-      - name: Setup Android
-        uses: android-actions/setup-android@v3
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
-      - name: Install Android SDK
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Accept Android Licenses
+        run: |
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
 
-      - name: Extract Project
+      - name: Install Android SDK
+        run: |
+          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager \
+            "platforms;android-35" \
+            "build-tools;35.0.0" \
+            "platform-tools"
+
+      - name: Extract Android Project
         run: |
           mkdir source
-          unzip -o AUCTION-PRO-LOCAL-ANDROID.zip -d source
+          unzip -q AUCTION-PRO-LOCAL-ANDROID.zip -d source
+          ls -la source
 
-      - name: Build APK
+      - name: Build AUCTION PRO APK
         working-directory: source
         run: gradle assembleDebug
 
@@ -46,3 +52,4 @@ jobs:
         with:
           name: AUCTION-PRO-APK
           path: source/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
